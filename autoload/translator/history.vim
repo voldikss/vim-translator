@@ -6,7 +6,41 @@
 
 let s:data_dir = has('nvim') ? stdpath('data') : expand('~/.vim')
 let s:history_dir = s:data_dir . '/vim-translator'
-let s:history_file = s:history_dir . '/translation_history.data'
+let s:history_db = get(g:, 'translator_history_db', s:history_dir . '/translation_history.sqlite3')
+let s:history_script = expand('<sfile>:p:h') . '/../../script/history.py'
+
+function! s:python_executable() abort
+  if exists('g:python3_host_prog') && executable(g:python3_host_prog)
+    return g:python3_host_prog
+  elseif executable('python3')
+    return 'python3'
+  elseif executable('python')
+    return 'python'
+  endif
+  return ''
+endfunction
+
+function! s:run(operation, payload) abort
+  let python = s:python_executable()
+  if empty(python)
+    call translator#util#show_msg('Python is required for translation history', 'error')
+    return v:null
+  endif
+
+  let command = shellescape(python) . ' ' . shellescape(s:history_script)
+        \ . ' ' . shellescape(a:operation) . ' ' . shellescape(s:history_db)
+  let output = system(command, json_encode(a:payload))
+  if v:shell_error != 0
+    call translator#util#show_msg('Unable to access translation history database', 'error')
+    return v:null
+  endif
+  try
+    return json_decode(output)
+  catch
+    call translator#util#show_msg('Invalid response from history database helper', 'error')
+    return v:null
+  endtry
+endfunction
 
 function! s:padding_end(text, length) abort
   let text = a:text
@@ -23,48 +57,22 @@ function! translator#history#save(translations) abort
   if !g:translator_history_enable
     return
   endif
-
-  let text = a:translations['text']
-  for t in a:translations['results']
-    let paraphrase = t['paraphrase']
-    let explains = t['explains']
-
-    if !empty(explains)
-      let item = s:padding_end(text, 25) . explains[0]
-      break
-    elseif !empty(paraphrase) && text !=? paraphrase
-      let item = s:padding_end(text, 25) . paraphrase
-      break
-    else
-      return
-    endif
-  endfor
-
-  if !isdirectory(s:history_dir) && mkdir(s:history_dir, 'p') != 1
-    call translator#util#show_msg('Cannot create translation history directory', 'error')
-    return
-  endif
-
-  let trans_data = filereadable(s:history_file) ? readfile(s:history_file) : []
-
-  " already in
-  if match(string(trans_data), text) >= 0
-    return
-  endif
-
-  if writefile([item], s:history_file, 'a') != 0
-    call translator#util#show_msg('Cannot write translation history', 'error')
-  endif
+  call s:run('save', {'translations': a:translations})
 endfunction
 
 function! translator#history#export() abort
-  if !filereadable(s:history_file)
-    let message = 'History file not exist yet'
-    call translator#util#show_msg(message, 'error')
+  let rows = s:run('export', {})
+  if type(rows) != v:t_list
+    return
+  endif
+  if empty(rows)
+    call translator#util#show_msg('History is empty', 'warning')
     return
   endif
 
-  execute 'tabnew ' . fnameescape(s:history_file)
+  tabnew
+  setlocal buftype=nofile bufhidden=wipe noswapfile
+  call setline(1, map(rows, 's:padding_end(v:val[0], 25) . v:val[1]'))
   setlocal filetype=translator_history
   syn match TranslateHistoryQuery #\v^.*\v%25v#
   syn match TranslateHistoryTrans #\v%26v.*$#

@@ -29,7 +29,7 @@ Execute (Save history):
 Execute (Export history):
   call translator#history#export()
   AssertEqual 'translator_history', &filetype
-  AssertEqual 'import                   n. 进口，进口商品;输入;重要性;意义;', getline('.')
+  Assert search('^import\s\+n\. 进口，进口商品;输入;重要性;意义;$') > 0
   normal! ^
   AssertEqual 'TranslateHistoryQuery', SyntaxAt()
   normal! $

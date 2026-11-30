@@ -64,6 +64,8 @@ g:translator_proxy_url                       *g:translator_proxy_url*
 g:translator_history_enable                  *g:translator_history_enable*
 	Type |Boolean|
 	Default: |v:false|
+	History is stored in translation_history.sqlite3 under the user data
+	directory. Set g:translator_history_db to use a different database path.
 
 g:translator_window_type                     *g:translator_window_type*
 	Type |String|

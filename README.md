@@ -77,6 +77,9 @@ Type `Boolean`.
 
 Default: `v:false`
 
+History is stored in `translation_history.sqlite3` under the plugin's user data
+directory. Set `g:translator_history_db` to use another database path.
+
 #### **`g:translator_window_type`**
 
 Type `String`.
