@@ -55,4 +55,5 @@ jobs:
       - name: Run translator tests
         run: |
           python --version
+          python -m unittest test.test_translator_engines test.test_translator_shell
           python ./test/test_translator.py

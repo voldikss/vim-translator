@@ -47,10 +47,13 @@ g:translator_source_lang                     *g:translator_source_lang*
 
 g:translator_default_engines                 *g:translator_default_engines*
 	Type |List| of |String|
-	Available: 'bing', 'google', 'haici', 'iciba'(expired), 'sdcv',
-	'trans', 'youdao'
+	Available: 'bing', 'deepl', 'google', 'haici', 'mymemory', 'sdcv',
+	'trans', 'youdao'. 'iciba' is expired.
 	Default: If g:translator_target_lang is 'zh', this will be
 	['bing', 'google', 'haici', 'youdao'], otherwise ['google']
+	'mymemory' allows 5,000 anonymous characters per day. 'deepl' requires
+	DEEPL_AUTH_KEY; set DEEPL_API_URL to https://api.deepl.com/v2/translate
+	when using a DeepL API Pro key (the default endpoint is API Free).
 
 g:translator_proxy_url                       *g:translator_proxy_url*
 	Type |String|

@@ -90,6 +90,27 @@ class BaseTranslator(object):
     def http_post(self, url, data=None, header=None):
         return self.request(url, data, True, header)
 
+    def http_post_json(self, url, data, header=None):
+        headers = copy.deepcopy(header) if header else {}
+        headers["Content-Type"] = "application/json; charset=utf-8"
+        req = Request(url, json.dumps(data).encode("utf-8"), headers)
+        try:
+            response = urlopen(req, timeout=5)
+        except HTTPError as error:
+            sys.stderr.write("Engine %s returned HTTP %s\n" % (self._name, error.code))
+            return None
+        except (URLError, socket.timeout):
+            sys.stderr.write(
+                "Engine %s timed out, please check your network\n" % self._name
+            )
+            return None
+
+        if is_py3:
+            charset = response.headers.get_param("charset") or "utf-8"
+        else:
+            charset = response.headers.getparam("charset") or "utf-8"
+        return response.read().decode(charset)
+
     def set_proxy(self, proxy_url=None):
         try:
             import socks
@@ -327,6 +348,75 @@ class GoogleTranslator(BaseTranslator):
                 if i[0] != definition:
                     result.append(" * {}".format(i[0]))
         return result
+
+
+class MyMemoryTranslator(BaseTranslator):
+    def __init__(self):
+        super(MyMemoryTranslator, self).__init__("mymemory")
+        self.url = "https://api.mymemory.translated.net/get"
+
+    def translate(self, sl, tl, text, options=None):
+        lang_aliases = {"zh": "zh-CN", "zh_cn": "zh-CN", "zh_tw": "zh-TW"}
+        source_lang = "autodetect" if sl == "auto" else lang_aliases.get(sl.lower(), sl)
+        target_lang = lang_aliases.get(tl.lower(), tl)
+        resp = self.http_get(
+            self.url,
+            {"q": text, "langpair": "{}|{}".format(source_lang, target_lang)},
+        )
+        if not resp:
+            return None
+        try:
+            obj = json.loads(resp)
+            if int(obj.get("responseStatus", 0)) != 200:
+                sys.stderr.write(
+                    "Engine mymemory: %s\n" % obj.get("responseDetails", "request failed")
+                )
+                return None
+            paraphrase = obj.get("responseData", {}).get("translatedText", "")
+        except (TypeError, ValueError, AttributeError):
+            return None
+        if not paraphrase:
+            return None
+
+        res = self.create_translation(sl, tl, text)
+        res["paraphrase"] = self.html_unescape(paraphrase)
+        return res
+
+
+class DeepLTranslator(BaseTranslator):
+    def __init__(self):
+        super(DeepLTranslator, self).__init__("deepl")
+        self.url = os.environ.get(
+            "DEEPL_API_URL", "https://api-free.deepl.com/v2/translate"
+        )
+
+    def translate(self, sl, tl, text, options=None):
+        auth_key = os.environ.get("DEEPL_AUTH_KEY", "")
+        if not auth_key:
+            sys.stderr.write(
+                "Engine deepl requires the DEEPL_AUTH_KEY environment variable\n"
+            )
+            return None
+
+        data = {"text": [text], "target_lang": tl.upper()}
+        if sl != "auto":
+            data["source_lang"] = sl.split("-")[0].upper()
+        resp = self.http_post_json(
+            self.url, data, {"Authorization": "DeepL-Auth-Key " + auth_key}
+        )
+        if not resp:
+            return None
+        try:
+            translations = json.loads(resp).get("translations", [])
+            paraphrase = translations[0].get("text", "") if translations else ""
+        except (TypeError, ValueError, AttributeError, IndexError):
+            return None
+        if not paraphrase:
+            return None
+
+        res = self.create_translation(sl, tl, text)
+        res["paraphrase"] = paraphrase
+        return res
 
 
 class HaiciDict(BaseTranslator):
@@ -575,6 +665,8 @@ ENGINES = {
     "bing": BingDict,
     "haici": HaiciDict,
     "google": GoogleTranslator,
+    "mymemory": MyMemoryTranslator,
+    "deepl": DeepLTranslator,
     "iciba": ICibaTranslator,
     "sdcv": SdcvShell,
     "trans": TranslateShell,
@@ -688,5 +780,17 @@ if __name__ == "__main__":
         r = t.translate("auto", "zh", "naive")
         print(r)
 
+    def test8():
+        t = MyMemoryTranslator()
+        r = t.translate("auto", "zh", "hello")
+        print(r)
+
+    def test9():
+        t = DeepLTranslator()
+        r = t.translate("auto", "zh", "hello")
+        print(r)
+
     # test3()
+    # test8()
+    # test9()  # Requires DEEPL_AUTH_KEY.
     main()

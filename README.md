@@ -55,7 +55,7 @@ Please refer to [language support list](https://github.com/voldikss/vim-translat
 
 Type `List` of `String`.
 
-Available: `'bing'`, `'google'`, `'haici'`, `'iciba'`(expired), `'sdcv'`, `'trans'`, `'youdao'`
+Available: `'bing'`, `'deepl'`, `'google'`, `'haici'`, `'mymemory'`, `'sdcv'`, `'trans'`, `'youdao'`. `'iciba'` is expired.
 
 Default: If `g:translator_target_lang` is `'zh'`, this will be `['bing', 'google', 'haici', 'youdao']`, otherwise `['google']`
 
@@ -64,6 +64,12 @@ Default: If `g:translator_target_lang` is `'zh'`, this will be `['bing', 'google
 Type `String`. Default: `''`
 
 Example: `let g:translator_proxy_url = 'socks5://127.0.0.1:1080'`
+
+MyMemory is available without a key, with anonymous usage limited to 5,000
+characters per day ([usage limits](https://mymemory.translated.net/doc/usagelimits.php)).
+The DeepL engine requires `DEEPL_AUTH_KEY` in the environment. It uses the DeepL
+API Free endpoint by default; set `DEEPL_API_URL` to
+`https://api.deepl.com/v2/translate` for a Pro key.
 
 #### **`g:translator_history_enable`**
 
