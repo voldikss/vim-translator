@@ -138,6 +138,13 @@ Arguments:
 :TranslateW                                  *:TranslateW*
 	Like |:Translate|, but display the translation in a window
 
+:TranslateWV                                 *:TranslateWV*
+	Alias for |:TranslateW|, intended for visual-mode mappings.
+	For example, in Neovim Lua:
+>
+	vim.keymap.set('v', '<leader>w', '<cmd>TranslateWV<CR>')
+<
+
 :TranslateR                                  *:TranslateR*
 	Like |:Translate|, but replace the current text with the translation
 

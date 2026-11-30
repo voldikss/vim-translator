@@ -172,6 +172,16 @@ Examples(you can use `<Tab>` to get completion):
 
 Like `:Translate...`, but display the translation in a window
 
+#### `TranslateWV`
+
+`:TranslateWV[!] [--engines=ENGINES] [--target_lang=TARGET_LANG] [--source_lang=SOURCE_LANG] [your text]`
+
+Alias for `:TranslateW`, intended for visual-mode mappings. For example:
+
+```lua
+vim.keymap.set('v', '<leader>w', '<cmd>TranslateWV<CR>')
+```
+
 #### `TranslateR`
 
 `:TranslateR[!] [--engines=ENGINES] [--target_lang=TARGET_LANG] [--source_lang=SOURCE_LANG] [your text]`
