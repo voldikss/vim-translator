@@ -46,6 +46,10 @@ command! -complete=customlist,translator#cmdline#complete -nargs=* -bang -range
   \ call translator#start('window', <bang>0, <range>, <line1>, <line2>, <q-args>)
 
 command! -complete=customlist,translator#cmdline#complete -nargs=* -bang -range
+  \ TranslateWV
+  \ call translator#start('window', <bang>0, <range>, <line1>, <line2>, <q-args>)
+
+command! -complete=customlist,translator#cmdline#complete -nargs=* -bang -range
   \ TranslateR
   \ call translator#start('replace', <bang>0, <range>, <line1>, <line2>, <q-args>)
 

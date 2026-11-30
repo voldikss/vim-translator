@@ -1,6 +1,10 @@
 Include: default_config.vader
 
 
+Execute (TranslateWV command is available):
+  Assert exists(':TranslateWV') == 2
+
+
 Before:
   let translations = {
     \ 'status': 1,
