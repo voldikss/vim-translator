@@ -10,6 +10,8 @@ import copy
 import json
 import argparse
 import codecs
+import shlex
+import subprocess
 
 if sys.version_info.major < 3:
     is_py3 = False
@@ -493,17 +495,18 @@ class TranslateShell(BaseTranslator):
         ]
         options = default_opts + options
         source_lang = "" if sl == "auto" else sl
-        cmd = "trans {} {}:{} '{}'".format(" ".join(options), source_lang, tl, text)
-        run = os.popen(cmd)
+        cmd = ["trans"] + shlex.split(" ".join(options))
+        cmd += ["{}:{}".format(source_lang, tl), text]
+        run = subprocess.Popen(cmd, stdout=subprocess.PIPE, universal_newlines=True)
         lines = []
-        for line in run.readlines():
+        output, _ = run.communicate()
+        for line in output.splitlines(True):
             line = re.sub(r"[\t\n]", "", line)
             line = re.sub(r"\v.*", "", line)
             line = re.sub(r"^\s*", "", line)
             lines.append(line)
         res = self.create_translation(sl, tl, text)
         res["explains"] = lines
-        run.close()
         return res
 
 
@@ -552,10 +555,11 @@ class SdcvShell(BaseTranslator):
         else:
             default_opts = [" ".join(["-u", dictionary])]
         options = default_opts + options
-        cmd = "sdcv {} '{}'".format(" ".join(options), text)
-        run = os.popen(cmd)
+        cmd = ["sdcv"] + shlex.split(" ".join(options)) + [text]
+        run = subprocess.Popen(cmd, stdout=subprocess.PIPE, universal_newlines=True)
         lines = []
-        for line in run.readlines():
+        output, _ = run.communicate()
+        for line in output.splitlines(True):
             line = re.sub(r"^Found.*", "", line)
             line = re.sub(r"^-->.*", "", line)
             line = re.sub(r"^\s*", "", line)
@@ -563,7 +567,6 @@ class SdcvShell(BaseTranslator):
             lines.append(line)
         res = self.create_translation(sl, tl, text)
         res["explains"] = lines
-        run.close()
         return res
 
 

@@ -19,13 +19,6 @@ if !exists('s:python_executable')
   endif
 endif
 
-if stridx(s:python_executable, ' ') >= 0
-  let s:python_executable = shellescape(s:python_executable)
-endif
-if stridx(s:py_file, ' ') >= 0
-  let s:py_file = shellescape(s:py_file)
-endif
-
 function! translator#start(displaymode, bang, range, line1, line2, argstr) abort
   call translator#logger#init()
   let options = translator#cmdline#parse(a:bang, a:range, a:line1, a:line2, a:argstr)
