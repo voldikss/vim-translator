@@ -4,7 +4,9 @@
 " GitHub: https://github.com/voldikss
 " ============================================================================
 
-let s:history_file = expand('<sfile>:p:h') . '/../../translation_history.data'
+let s:data_dir = has('nvim') ? stdpath('data') : expand('~/.vim')
+let s:history_dir = s:data_dir . '/vim-translator'
+let s:history_file = s:history_dir . '/translation_history.data'
 
 function! s:padding_end(text, length) abort
   let text = a:text
@@ -38,20 +40,21 @@ function! translator#history#save(translations) abort
     endif
   endfor
 
-  if !filereadable(s:history_file)
-    call writefile([], s:history_file)
+  if !isdirectory(s:history_dir) && mkdir(s:history_dir, 'p') != 1
+    call translator#util#show_msg('Cannot create translation history directory', 'error')
+    return
   endif
 
-  let trans_data = readfile(s:history_file)
+  let trans_data = filereadable(s:history_file) ? readfile(s:history_file) : []
 
   " already in
   if match(string(trans_data), text) >= 0
     return
   endif
 
-  execute 'redir >> ' . s:history_file
-  silent! echon item . "\n"
-  redir END
+  if writefile([item], s:history_file, 'a') != 0
+    call translator#util#show_msg('Cannot write translation history', 'error')
+  endif
 endfunction
 
 function! translator#history#export() abort
@@ -61,7 +64,7 @@ function! translator#history#export() abort
     return
   endif
 
-  execute 'tabnew ' .  s:history_file
+  execute 'tabnew ' . fnameescape(s:history_file)
   setlocal filetype=translator_history
   syn match TranslateHistoryQuery #\v^.*\v%25v#
   syn match TranslateHistoryTrans #\v%26v.*$#
