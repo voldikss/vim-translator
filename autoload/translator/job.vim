@@ -56,7 +56,7 @@ function! translator#job#jobstart(cmd, type) abort
           \ 'err_mode': 'nl',
           \ 'timeout': '2000'
           \ }
-    let job = job_start(join(map(copy(a:cmd), 'shellescape(v:val)'), ' '), callback)
+    let job = job_start(a:cmd, callback)
     let failed = job_status(job) ==# 'fail'
   endif
   if failed
